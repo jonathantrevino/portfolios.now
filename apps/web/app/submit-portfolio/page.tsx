@@ -1,6 +1,6 @@
 "use client";
 
-import { Link } from "lucide-react";
+import { CheckCircle2, Circle, Link, Loader2, XCircle } from "lucide-react";
 import { Input } from "../../components/Input";
 import { StepIndicator } from "../../components/StepIndicator";
 import { Button } from "../../components/Button";
@@ -95,22 +95,55 @@ function StepSubmitPortfolio({ onNext }: StepProps) {
 
 function StepScanning({ onNext }: StepProps) {
   return (
-    <div>
+    <div className="space-y-4">
       <StepHeader
         title="Scanning your portfolio"
         description="This can take a minute. Keep this page open and we’ll show you what we found."
       />
+      <div className="space-y-1">
+        <ScanningItem
+          isLoading={true}
+          status="pending"
+          label="Opened https://www.jonathantrevino.com"
+        />
+        <ScanningItem
+          isLoading={false}
+          status="ok"
+          label="Taking screenshots of homepage"
+        />
+        <ScanningItem
+          isLoading={false}
+          status="pending"
+          label="Parsing details"
+        />
+      </div>
     </div>
   );
 }
 
 type ScanningItemProps = {
   isLoading: boolean;
-  status: string;
+  status: "ok" | "pending" | "fail";
+  label: string;
 };
 
-function ScanningItem({ isLoading, status }: ScanningItemProps) {
-  return <div className="bg-surface px-4 py-3.5 rounded-xl"></div>;
+function ScanningItem({ isLoading, status, label }: ScanningItemProps) {
+  return (
+    <div className="flex gap-4 items-center bg-surface px-4 py-3.5 rounded-xl font-sans">
+      {isLoading ? (
+        <Loader2 size={18} className="animate-spin text-brand" />
+      ) : status === "ok" ? (
+        <CheckCircle2 size={18} />
+      ) : status === "fail" ? (
+        <XCircle size={18} />
+      ) : (
+        <Circle size={18} />
+      )}
+      <p className={status === "pending" ? "text-muted" : "text-ink"}>
+        {label}
+      </p>
+    </div>
+  );
 }
 
 export default function page() {
