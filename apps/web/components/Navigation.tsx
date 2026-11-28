@@ -8,11 +8,7 @@ import { Wordmark } from "./Wordmark";
 
 function MobileNavigation() {
   const [open, setOpen] = useState(false);
-  const links = [
-    { href: "/companies", label: "Companies" },
-    { href: "/blog", label: "Blog" },
-    { href: "/about", label: "About" },
-  ];
+  const links = [{ href: "/blog", label: "Blog" }];
   return (
     <div className="md:hidden block">
       <Button variant="ghost" onClick={() => setOpen(!open)}>
@@ -63,14 +59,8 @@ export function Navigation() {
       <div className="flex items-center gap-10">
         <Wordmark />
         <li className="md:flex hidden gap-4 list-none font-sans font-medium text-[15px]">
-          <Link href="/companies" className="text-ink!">
-            Companies
-          </Link>
           <Link href="/blog" className="text-ink!">
             Blog
-          </Link>
-          <Link href="/about" className="text-ink!">
-            About
           </Link>
         </li>
       </div>

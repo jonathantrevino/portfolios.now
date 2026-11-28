@@ -8,6 +8,20 @@ import { Dispatch, SetStateAction, useState } from "react";
 
 import { SubmitHandler, useForm } from "react-hook-form";
 
+type Screen = "submit" | "scanning" | "failed" | "review" | "done";
+const SUBMIT_PORTFOLIO_SCREENS: Record<
+  Screen,
+  { step: number; label: string; working: boolean }
+> = {
+  submit: { step: 0, label: "Paste Your Link", working: false },
+  scanning: { step: 0, label: "Scanning Your Portfolio", working: true },
+  failed: { step: 0, label: "Portfolio Scan Failed", working: false },
+  review: { step: 1, label: "Review Your Portfolio", working: false },
+  done: { step: 2, label: "Portfolio Submitted", working: false },
+};
+
+const TOTAL_STEPS = 3;
+
 type StepHeaderProps = {
   title: string;
   description: string;
@@ -17,7 +31,7 @@ type SubmitPortfolioFormFields = {
   url: string;
 };
 
-type SubmitStepProps = {
+type StepProps = {
   onNext: () => void;
   onBack?: () => void;
 };
@@ -33,7 +47,7 @@ function StepHeader({ title, description }: StepHeaderProps) {
   );
 }
 
-function StepSubmitPortfolio({ onNext }: SubmitStepProps) {
+function StepSubmitPortfolio({ onNext }: StepProps) {
   const {
     register,
     handleSubmit,
@@ -51,6 +65,7 @@ function StepSubmitPortfolio({ onNext }: SubmitStepProps) {
         title="Submit your portfolio"
         description="Paste the link to your portfolio. We scan it and fill in your details, and you can check everything before it goes live."
       />
+
       <form className="pt-8" onSubmit={handleSubmit(onSubmit)}>
         <div className="flex gap-2.5">
           <Input
@@ -78,22 +93,44 @@ function StepSubmitPortfolio({ onNext }: SubmitStepProps) {
   );
 }
 
+function StepScanning({ onNext }: StepProps) {
+  return (
+    <div>
+      <StepHeader
+        title="Scanning your portfolio"
+        description="This can take a minute. Keep this page open and we’ll show you what we found."
+      />
+    </div>
+  );
+}
+
+type ScanningItemProps = {
+  isLoading: boolean;
+  status: string;
+};
+
+function ScanningItem({ isLoading, status }: ScanningItemProps) {
+  return <div className="bg-surface px-4 py-3.5 rounded-xl"></div>;
+}
+
 export default function page() {
-  const steps = [
-    <StepSubmitPortfolio onNext={() => setCurrentStep(currentStep + 1)} />,
-    <StepSubmitPortfolio onNext={() => setCurrentStep(currentStep + 1)} />,
-    <StepSubmitPortfolio onNext={() => setCurrentStep(currentStep + 1)} />,
-  ];
-  const [currentStep, setCurrentStep] = useState<number>(0);
+  const [screen, setScreen] = useState<Screen>("submit");
+  const { step, label, working } = SUBMIT_PORTFOLIO_SCREENS[screen];
 
   return (
     <div className="space-y-4">
       <StepIndicator
-        steps={steps.length}
-        currentStep={currentStep}
-        label="Paste Your Link"
+        steps={TOTAL_STEPS}
+        currentStep={step}
+        label={label}
+        working={working}
       />
-      {steps[currentStep]}
+      {screen === "submit" && (
+        <StepSubmitPortfolio onNext={() => setScreen("scanning")} />
+      )}
+      {screen === "scanning" && (
+        <StepScanning onNext={() => setScreen("review")} />
+      )}
     </div>
   );
 }
