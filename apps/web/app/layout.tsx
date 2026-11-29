@@ -1,7 +1,16 @@
-import { Inter, Bricolage_Grotesque, IBM_Plex_Mono } from "next/font/google";
+import {
+  Inter,
+  Bricolage_Grotesque,
+  IBM_Plex_Mono,
+  EB_Garamond,
+} from "next/font/google";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const garamond = EB_Garamond({
+  subsets: ["latin"],
+  variable: "--font-garamond",
+});
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
   weight: ["600", "700"],
@@ -21,7 +30,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${bricolage.variable} ${plexMono.variable} max-w-300 mx-auto`}
+      className={`${inter.variable} ${bricolage.variable} ${plexMono.variable} ${garamond.variable} max-w-300 mx-auto`}
     >
       <body>{children}</body>
     </html>

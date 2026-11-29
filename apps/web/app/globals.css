@@ -3,7 +3,7 @@
 @theme {
   /* Fonts: font-sans (default), font-heading, font-mono */
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-heading: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --font-heading: "EB Garamond", "Inter", system-ui, sans-serif;
   --font-mono:
     "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 
