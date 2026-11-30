@@ -13,7 +13,7 @@ export function Wordmark() {
   return (
     <Link href="/" className="flex gap-2.5 items-center">
       <Image src="/logo.svg" width={32} height={32} alt="portfolios.now logo" />
-      <p className="font-heading text-ink! text-[21px] font-bold">
+      <p className="font-heading text-ink! text-[21px] font-medium">
         portfolios.now
       </p>
     </Link>
