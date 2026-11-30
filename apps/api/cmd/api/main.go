@@ -1,32 +1,73 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"time"
 
+	"github.com/joho/godotenv"
+	"github.com/jonathantrevino/portfolios.now/apps/api/internal/database"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/httpx"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/submit"
 )
 
 func main() {
+	if err := run(); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run() error {
+
+	err := godotenv.Load()
+	if err != nil {
+		log.Println("no .env file, using environment variables")
+	}
+
+	dbURL := os.Getenv("DATABASE_URL")
+
+	if dbURL == "" {
+		return errors.New("DATABASE_URL is not set")
+	}
+
+	ctx := context.Background()
+	pool, err := database.Connect(ctx, dbURL)
+
+	if err != nil {
+		return fmt.Errorf("could not connect to database: %w", err)
+	}
+
+	defer pool.Close()
 
 	router := http.NewServeMux()
 	router.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
+		if err := pool.Ping(r.Context()); err != nil {
+			httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "database unavailable"})
+		}
 		httpx.WriteJSON(w, 200, map[string]string{"status": "ok"})
 	})
 
 	// register extra routes
-	submit.RegisterRoutes(router)
+	submit.RegisterRoutes(router, pool)
 
 	// set up server
 	s := &http.Server{
-		Addr:         ":8080",
-		Handler:      router,
-		WriteTimeout: 5 * time.Second,
-		ReadTimeout:  5 * time.Second,
+		Addr:              ":8080",
+		Handler:           router,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       5 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	log.Println("listening to :8080")
-	log.Fatal(s.ListenAndServe())
+	if err := s.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return fmt.Errorf("server stopped: %w", err)
+	}
+
+	return nil
 }
