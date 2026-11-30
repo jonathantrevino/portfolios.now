@@ -3,10 +3,11 @@ package submit
 import (
 	"net/http"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/httpx"
 )
 
-func RegisterRoutes(mux *http.ServeMux) {
+func RegisterRoutes(mux *http.ServeMux, db *pgxpool.Pool) {
 	mux.HandleFunc("POST /submit/verify", handleVerify)
 }
 
