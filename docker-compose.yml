@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:19
+    container_name: portfolios-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: portfolios_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck: 
+      test: ["CMD-SHELL", "pg_isready -U postgres -d portfolios_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "5432:5432"
+  web: 
+    build: 
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports: 3000
+    environment: postgresql://postgres:postgres@db:5432/portfolios_db
+    depends_on: 
+      db: 
+        condition: service_healthy
+    profiles:
+      - full
+volumes:
+  pgdata:
