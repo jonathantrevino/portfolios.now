@@ -9,6 +9,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/aws/aws-lambda-go/lambda"
+	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 	"github.com/joho/godotenv"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/database"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/httpx"
@@ -23,10 +25,7 @@ func main() {
 
 func run() error {
 
-	err := godotenv.Load()
-	if err != nil {
-		log.Println("no .env file, using environment variables")
-	}
+	_ = godotenv.Load()
 
 	dbURL := os.Getenv("DATABASE_URL")
 
@@ -54,6 +53,13 @@ func run() error {
 	// register extra routes
 	submit.RegisterRoutes(router, pool)
 
+	// run in lambda
+	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {
+		lambda.Start(httpadapter.NewV2(router).ProxyWithContext)
+		return nil
+	}
+
+	// run locally
 	// set up server
 	s := &http.Server{
 		Addr:              ":8080",
