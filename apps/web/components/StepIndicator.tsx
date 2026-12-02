@@ -28,7 +28,7 @@ export function StepIndicator({
           );
         })}
       </div>
-      <p className="font-sans text-[14px] text-muted">{label}</p>
+      {/* <p className="font-sans text-[14px] text-muted">{label}</p> */}
     </div>
   );
 }
