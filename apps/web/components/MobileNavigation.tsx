@@ -14,7 +14,7 @@ export function MobileNavigation() {
         <Menu size={18} />
       </Button>
       {open && (
-        <div className="absolute top-0 left-0 w-screen h-screen bg-white px-6 flex flex-col">
+        <div className="absolute top-0 left-0 w-screen h-screen bg-white px-6 flex flex-col z-10">
           <div className="flex flex-col flex-1">
             <div className="flex justify-between items-center h-18">
               <Wordmark />

@@ -30,7 +30,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${bricolage.variable} ${plexMono.variable} ${garamond.variable} max-w-300 mx-auto`}
+      className={`${inter.variable} ${bricolage.variable} ${plexMono.variable} ${garamond.variable} mx-auto`}
     >
       <body>{children}</body>
     </html>

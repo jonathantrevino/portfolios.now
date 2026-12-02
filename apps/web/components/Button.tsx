@@ -10,6 +10,9 @@ const base =
 const variants = {
   primary: "bg-brand text-on-brand hover:bg-brand-hover",
   secondary: "border border-line bg-white text-ink hover:bg-surface-hover",
+  soft:
+    "bg-fill text-ink hover:not-disabled:bg-fill-strong active:not-disabled:bg-line " +
+    "aria-pressed:bg-fill-strong",
   danger: "border border-danger-line bg-white text-danger hover:bg-error-soft",
   ghost: "bg-transparent text-ink hover:bg-surface-hover",
 };

@@ -3,6 +3,8 @@ import { Hero } from "../components/Hero";
 import { Input } from "../components/Input";
 import { Navigation } from "../components/Navigation";
 import { Button, ButtonLink } from "../components/Button";
+import { PortfolioList } from "@/components/portfolio/List";
+import { Footer } from "@/components/Footer";
 
 export default function Home() {
   const links = [
@@ -18,7 +20,7 @@ export default function Home() {
   return (
     <div>
       <Navigation />
-      <header className="max-w-300 mx-auto px-6 pt-22 pb-14">
+      <header className="max-w-300 mx-auto px-6 pt-12 pb-10">
         <Hero
           title="Portfolio inspiration from designers, developers and creatives"
           description="Browse personal portfolio websites by role, or search for a person or company by name."
@@ -30,15 +32,16 @@ export default function Home() {
             placeholder="Search by name, company or role"
             className="mt-0! flex-1"
           />
-          <Button>Search</Button>
+          <Button variant="soft">Search</Button>
         </div>
+        {/* TODO: conditionally render current category */}
         <div className="flex gap-2 mt-6">
           {links.map((link, index) => (
             <ButtonLink
               key={index}
               size={"sm"}
               href={link.href}
-              variant={index === 0 ? "primary" : "secondary"}
+              variant={index === 0 ? "soft" : "secondary"}
               className="rounded-full!"
             >
               {link.label}
@@ -46,6 +49,8 @@ export default function Home() {
           ))}
         </div>
       </header>
+      <PortfolioList category="" filter="" view="" />
+      <Footer />
     </div>
   );
 }

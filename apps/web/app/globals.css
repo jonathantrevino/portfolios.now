@@ -87,3 +87,91 @@
     @apply text-brand hover:text-brand-hover;
   }
 }
+
+/* Footer wordmark */
+.wordmark-mark,
+.wordmark-text,
+.wordmark-inner {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.wordmark-mark,
+.wordmark-text {
+  opacity: 0;
+}
+
+.wordmark[data-visible="true"] .wordmark-mark {
+  animation: wordmark-pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.wordmark[data-visible="true"] .wordmark-text {
+  animation:
+    wordmark-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both,
+    wordmark-pulse 4s ease-in-out 1.1s infinite;
+}
+
+@keyframes wordmark-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.wordmark[data-visible="true"] .wordmark-inner {
+  animation: wordmark-refresh 6s ease-in-out 1.2s infinite;
+}
+
+@keyframes wordmark-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes wordmark-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Short "refresh" blink, then holds still for most of the loop */
+@keyframes wordmark-refresh {
+  0%,
+  82%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  88% {
+    opacity: 0.3;
+    transform: scale(0.86);
+  }
+  94% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wordmark-mark,
+  .wordmark-text {
+    opacity: 1;
+    animation: none !important;
+  }
+  .wordmark-inner {
+    animation: none !important;
+  }
+}

@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export function TopWordmark() {
   return (
-    <div className="flex items-center px-6 h-18">
+    <div className="max-w-300 mx-auto flex items-center px-6 h-18">
       <Wordmark />
     </div>
   );
