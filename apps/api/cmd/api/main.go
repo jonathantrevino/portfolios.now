@@ -50,8 +50,18 @@ func run() error {
 		httpx.WriteJSON(w, 200, map[string]string{"status": "ok"})
 	})
 
+	// secrets for rate limitting using hashed ips
+	cfg := submit.Config{
+		InternalSecret: os.Getenv("INTERNAL_API_SECRET"),
+		IPHashSalt:     os.Getenv("IP_HASH_SALT"),
+	}
+
+	if cfg.InternalSecret == "" || cfg.IPHashSalt == "" {
+		return errors.New("INTERNAL_API_SECRET and IP_HASH_SALT are required")
+	}
+
 	// register extra routes
-	submit.RegisterRoutes(router, pool)
+	submit.RegisterRoutes(router, pool, cfg)
 
 	// run in lambda
 	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {

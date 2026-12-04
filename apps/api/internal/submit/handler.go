@@ -7,14 +7,22 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/db"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/httpx"
 )
 
-func RegisterRoutes(mux *http.ServeMux, pool *pgxpool.Pool) {
+const maxPerHour = 1
+
+type Config struct {
+	InternalSecret string
+	IPHashSalt     string
+}
+
+func RegisterRoutes(mux *http.ServeMux, pool *pgxpool.Pool, cfg Config) {
 	q := db.New(pool)
-	mux.HandleFunc("POST /submit", createSubmission(q))
+	mux.HandleFunc("POST /submit", createSubmission(q, cfg))
 	mux.HandleFunc("POST /submit/verify", handleVerify)
 }
 
@@ -27,8 +35,26 @@ type createRequest struct {
 	URL string `json:"url"`
 }
 
-func createSubmission(q *db.Queries) http.HandlerFunc {
+func createSubmission(q *db.Queries, cfg Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+
+		ip, err := clientIP(r, cfg.InternalSecret)
+		if err != nil {
+			httpx.WriteError(w, http.StatusForbidden, "Submissions must be made from portfolios.now")
+			return
+		}
+
+		ipHash := hashIP(ip, cfg.IPHashSalt)
+
+		count, err := q.CountRecentSubmissionsByIP(r.Context(), pgtype.Text{String: ipHash, Valid: true})
+		if err != nil {
+			httpx.WriteError(w, http.StatusServiceUnavailable, "We couldn't process your submission right now. Try again in a few minutes.")
+		}
+
+		if count >= maxPerHour {
+			w.Header().Set("Retry-After", "3600")
+			httpx.WriteError(w, http.StatusTooManyRequests, "You've submitted several portfolios recently. Try again in an hour.")
+		}
 
 		// 1mb
 		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)

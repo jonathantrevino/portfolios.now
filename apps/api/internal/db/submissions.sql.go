@@ -11,11 +11,29 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countRecentSubmissionsByIP = `-- name: CountRecentSubmissionsByIP :one
+SELECT count(*) FROM submissions
+WHERE submitter_ip_hash = $1
+  AND created_at > now() - interval '1 hour'
+`
+
+func (q *Queries) CountRecentSubmissionsByIP(ctx context.Context, submitterIpHash pgtype.Text) (int64, error) {
+	row := q.db.QueryRow(ctx, countRecentSubmissionsByIP, submitterIpHash)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createSubmission = `-- name: CreateSubmission :one
-INSERT INTO submissions (url)
-VALUES ($1)
+INSERT INTO submissions (url, submitter_ip_hash)
+VALUES ($1, $2)
 RETURNING id, status, created_at
 `
+
+type CreateSubmissionParams struct {
+	Url             string      `json:"url"`
+	SubmitterIpHash pgtype.Text `json:"submitter_ip_hash"`
+}
 
 type CreateSubmissionRow struct {
 	ID        pgtype.UUID        `json:"id"`
@@ -23,8 +41,8 @@ type CreateSubmissionRow struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
-func (q *Queries) CreateSubmission(ctx context.Context, url string) (CreateSubmissionRow, error) {
-	row := q.db.QueryRow(ctx, createSubmission, url)
+func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionParams) (CreateSubmissionRow, error) {
+	row := q.db.QueryRow(ctx, createSubmission, arg.Url, arg.SubmitterIpHash)
 	var i CreateSubmissionRow
 	err := row.Scan(&i.ID, &i.Status, &i.CreatedAt)
 	return i, err
@@ -36,9 +54,21 @@ FROM submissions
 WHERE id = $1
 `
 
-func (q *Queries) GetSubmission(ctx context.Context, id pgtype.UUID) (Submission, error) {
+type GetSubmissionRow struct {
+	ID        pgtype.UUID        `json:"id"`
+	Url       string             `json:"url"`
+	Status    string             `json:"status"`
+	Error     pgtype.Text        `json:"error"`
+	Name      pgtype.Text        `json:"name"`
+	Role      pgtype.Text        `json:"role"`
+	Company   pgtype.Text        `json:"company"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) GetSubmission(ctx context.Context, id pgtype.UUID) (GetSubmissionRow, error) {
 	row := q.db.QueryRow(ctx, getSubmission, id)
-	var i Submission
+	var i GetSubmissionRow
 	err := row.Scan(
 		&i.ID,
 		&i.Url,

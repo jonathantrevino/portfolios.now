@@ -6,7 +6,8 @@ import { StepIndicator } from "../../components/StepIndicator";
 import { Button } from "../../components/Button";
 import { Dispatch, SetStateAction, useState } from "react";
 
-import { SubmitHandler, useForm } from "react-hook-form";
+import { FormState, SubmitHandler, useForm } from "react-hook-form";
+import { submitPortfolio } from "./actions";
 
 type Screen = "submit" | "scanning" | "failed" | "review" | "done";
 const SUBMIT_PORTFOLIO_SCREENS: Record<
@@ -51,11 +52,16 @@ function StepSubmitPortfolio({ onNext }: StepProps) {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    setError,
+    formState: { errors, isSubmitting },
   } = useForm<SubmitPortfolioFormFields>();
   const onSubmit: SubmitHandler<SubmitPortfolioFormFields> = async (data) => {
-    console.log(data);
     // TODO: send url to api to validate then initiate scanning processing
+    const result = await submitPortfolio(data.url);
+    if (!result.ok) {
+      setError("url", { message: result.error });
+      return;
+    }
     onNext();
   };
 
@@ -84,7 +90,11 @@ function StepSubmitPortfolio({ onNext }: StepProps) {
             placeholder="https://www.example.com or example.com"
             className="flex-1"
           />
-          <Button type="submit" className="relative top-7.5">
+          <Button
+            type="submit"
+            className="relative top-7.5"
+            disabled={isSubmitting}
+          >
             Submit Portfolio
           </Button>
         </div>

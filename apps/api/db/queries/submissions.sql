@@ -1,12 +1,17 @@
 -- name: CreateSubmission :one
-INSERT INTO submissions (url)
-VALUES ($1)
+INSERT INTO submissions (url, submitter_ip_hash)
+VALUES ($1, $2)
 RETURNING id, status, created_at;
 
 -- name: GetSubmission :one
 SELECT id, url, status, error, name, role, company, created_at, updated_at
 FROM submissions
 WHERE id = $1;
+
+-- name: CountRecentSubmissionsByIP :one
+SELECT count(*) FROM submissions
+WHERE submitter_ip_hash = $1
+  AND created_at > now() - interval '1 hour';
 
 -- name: UpdateSubmissionStatus :exec
 UPDATE submissions
