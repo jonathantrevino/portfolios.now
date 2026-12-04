@@ -10,14 +10,15 @@ export async function submitPortfolio(
 ): Promise<ActionResult<Submission>> {
   const headerList = await headers();
   const forwardedFor = headerList.get("x-forwarded-for");
-  const clientIp = forwardedFor
-    ? forwardedFor.split(",")[0]?.trim()
-    : (headerList.get("x-real-ip") ?? "");
-
+  const clientIp =
+    forwardedFor?.split(",")[0]?.trim() ||
+    headerList.get("x-real-ip") ||
+    (process.env.NODE_ENV === "development" ? "127.0.0.1" : "");
+  console.log("client ip:", clientIp, "forwarded-for:", forwardedFor);
   return apiFetch<Submission>("/submit", {
     method: "POST",
     headers: {
-      ...(clientIp && { "X-CLIENTIP": clientIp }),
+      ...(clientIp && { "X-CLIENT-IP": clientIp }),
     },
     body: JSON.stringify({ url }),
   });

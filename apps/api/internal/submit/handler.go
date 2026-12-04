@@ -3,6 +3,7 @@ package submit
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -13,7 +14,7 @@ import (
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/httpx"
 )
 
-const maxPerHour = 1
+const maxPerHour = 2
 
 type Config struct {
 	InternalSecret string
@@ -36,8 +37,12 @@ type createRequest struct {
 }
 
 func createSubmission(q *db.Queries, cfg Config) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
 
+	return func(w http.ResponseWriter, r *http.Request) {
+		log.Printf("secret present: %t, matches: %t, client ip: %q",
+			r.Header.Get("X-Internal-Secret") != "",
+			r.Header.Get("X-Internal-Secret") == cfg.InternalSecret,
+			r.Header.Get("X-Client-IP"))
 		ip, err := clientIP(r, cfg.InternalSecret)
 		if err != nil {
 			httpx.WriteError(w, http.StatusForbidden, "Submissions must be made from portfolios.now")
@@ -49,11 +54,13 @@ func createSubmission(q *db.Queries, cfg Config) http.HandlerFunc {
 		count, err := q.CountRecentSubmissionsByIP(r.Context(), pgtype.Text{String: ipHash, Valid: true})
 		if err != nil {
 			httpx.WriteError(w, http.StatusServiceUnavailable, "We couldn't process your submission right now. Try again in a few minutes.")
+			return
 		}
 
 		if count >= maxPerHour {
 			w.Header().Set("Retry-After", "3600")
 			httpx.WriteError(w, http.StatusTooManyRequests, "You've submitted several portfolios recently. Try again in an hour.")
+			return
 		}
 
 		// 1mb
@@ -64,17 +71,23 @@ func createSubmission(q *db.Queries, cfg Config) http.HandlerFunc {
 		// missing url field
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			httpx.WriteError(w, http.StatusBadRequest, "Send a JSON body with a url field.")
+			return
 		}
 
 		// noramlize url
 		normalized, err := normalizeUrl(req.URL)
 		if err != nil {
 			httpx.WriteError(w, http.StatusUnprocessableEntity, err.Error())
+			return
 		}
 
-		sub, err := q.CreateSubmission(r.Context(), normalized)
+		sub, err := q.CreateSubmission(r.Context(), db.CreateSubmissionParams{
+			Url:             normalized,
+			SubmitterIpHash: pgtype.Text{String: ipHash, Valid: true},
+		})
 		if err != nil {
 			httpx.WriteError(w, http.StatusInternalServerError, "Couldn't save your submission. Try again.")
+			return
 		}
 
 		httpx.WriteJSON(w, http.StatusAccepted, map[string]any{

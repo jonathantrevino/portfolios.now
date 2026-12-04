@@ -9,7 +9,11 @@ export async function apiFetch<T>(
   try {
     response = await fetch(`${process.env.API_URL}${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", ...init?.headers },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Internal-Secret": process.env.INTERNAL_API_SECRET ?? "",
+        ...init?.headers,
+      },
       cache: "no-store",
     });
   } catch {
