@@ -28,6 +28,7 @@ const TOTAL_STEPS = 3;
 
 export type StepProps = {
   onNext: () => void;
+  onFail?: () => void;
   onBack?: () => void;
 };
 
@@ -44,7 +45,10 @@ export default function page() {
         working={working}
       />
       {screen === "submit" && (
-        <StepSubmitURL onNext={() => setScreen("scanning")} />
+        <StepSubmitURL
+          onNext={() => setScreen("scanning")}
+          onFail={() => setScreen("failed")}
+        />
       )}
       {screen === "scanning" && (
         <StepScanning onNext={() => setScreen("review")} />

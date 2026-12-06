@@ -1,6 +1,6 @@
 import { Button } from "@/components/Button";
 import { Input } from "@/components/Input";
-import { Link } from "lucide-react";
+import { CircleAlert, Link } from "lucide-react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { submitPortfolio } from "../actions";
 import { StepProps } from "../page";
@@ -21,7 +21,7 @@ export function StepSubmitURL({ onNext }: StepProps) {
     // TODO: send url to api to validate then initiate scanning processing
     const result = await submitPortfolio(data.url);
     if (!result.ok) {
-      setError("url", { message: result.error });
+      setError("root.server", { message: result.error });
       return;
     }
     onNext();
@@ -34,6 +34,19 @@ export function StepSubmitURL({ onNext }: StepProps) {
         description="Paste the link to your portfolio. We scan it and fill in your details, and you can check everything before it goes live."
       />
 
+      {errors.root?.server && (
+        <div
+          role="alert"
+          className="mt-6 flex items-start gap-2.5 rounded-xl bg-error-soft px-4 py-3 text-sm font-medium text-error"
+        >
+          <CircleAlert
+            size={18}
+            className="mt-px shrink-0"
+            aria-hidden="true"
+          />
+          <p>{errors.root.server.message}</p>
+        </div>
+      )}
       <form className="pt-8" onSubmit={handleSubmit(onSubmit)}>
         <div className="flex gap-2.5">
           <Input
