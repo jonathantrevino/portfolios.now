@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/db"
@@ -19,6 +21,8 @@ const maxPerHour = 2
 type Config struct {
 	InternalSecret string
 	IPHashSalt     string
+	SQS            *sqs.Client
+	SubmitQueueURL string
 }
 
 func RegisterRoutes(mux *http.ServeMux, pool *pgxpool.Pool, cfg Config) {
@@ -88,6 +92,15 @@ func createSubmission(q *db.Queries, cfg Config) http.HandlerFunc {
 		if err != nil {
 			httpx.WriteError(w, http.StatusInternalServerError, "Couldn't save your submission. Try again.")
 			return
+		}
+
+		msg, _ := json.Marshal(map[string]any{"submission_id": sub.ID})
+		_, err = cfg.SQS.SendMessage(r.Context(), &sqs.SendMessageInput{
+			QueueUrl:    aws.String(cfg.SubmitQueueURL),
+			MessageBody: aws.String(string(msg)),
+		})
+		if err != nil {
+			log.Printf("submit: sending %v to queue: %v", sub.ID, err)
 		}
 
 		httpx.WriteJSON(w, http.StatusAccepted, map[string]any{

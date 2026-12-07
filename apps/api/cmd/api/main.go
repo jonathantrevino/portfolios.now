@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/aws/aws-lambda-go/lambda"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 	"github.com/joho/godotenv"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/database"
@@ -50,10 +52,22 @@ func run() error {
 		httpx.WriteJSON(w, 200, map[string]string{"status": "ok"})
 	})
 
+	awsCfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		return fmt.Errorf("loading AWS config: %w", err)
+	}
+
+	queueURL := os.Getenv("SQS_SUBMIT_QUEUE_URL")
+	if queueURL == "" {
+		return errors.New("SQS_SUBMIT_QUEUE_URL is required")
+	}
+
 	// secrets for rate limitting using hashed ips
 	cfg := submit.Config{
 		InternalSecret: os.Getenv("INTERNAL_API_SECRET"),
 		IPHashSalt:     os.Getenv("IP_HASH_SALT"),
+		SQS:            sqs.NewFromConfig(awsCfg),
+		SubmitQueueURL: queueURL,
 	}
 
 	if cfg.InternalSecret == "" || cfg.IPHashSalt == "" {
