@@ -2,8 +2,11 @@
   "name": "api",
   "private": true,
   "scripts": {
-    "dev": "go tool air",
+    "dev": "concurrently -k -n api,worker -c blue,magenta \"go tool air\" \"go tool air -c .air.worker.toml\"",
     "build": "go build -o bin/api ./cmd/api",
     "test": "go test ./..."
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }

@@ -1,0 +1,4 @@
+[build]
+  cmd = "go build -o ./tmp/submitworker ./cmd/submitworker"
+  bin = "./tmp/submitworker"
+  log = "build-errors-worker.log"
