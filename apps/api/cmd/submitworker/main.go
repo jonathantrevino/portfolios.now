@@ -18,6 +18,7 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/database"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/db"
+	"github.com/jonathantrevino/portfolios.now/apps/api/internal/pipeline"
 )
 
 func main() {
@@ -121,6 +122,11 @@ func processMessage(ctx context.Context, q *db.Queries, body string) bool {
 
 	// simulate processes
 	setStatus(ctx, q, id, "scanning")
+	// TODO: Store finalURL
+	if _, err := pipeline.Verify(ctx, sub.Url); err != nil {
+		setStatus(ctx, q, id, "failed")
+	}
+
 	time.Sleep(3 * time.Second)
 
 	setStatus(ctx, q, id, "capturing")
