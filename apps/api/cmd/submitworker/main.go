@@ -125,6 +125,7 @@ func processMessage(ctx context.Context, q *db.Queries, body string) bool {
 	// TODO: Store finalURL
 	if _, err := pipeline.Verify(ctx, sub.Url); err != nil {
 		setStatus(ctx, q, id, "failed")
+		return true
 	}
 
 	time.Sleep(3 * time.Second)
