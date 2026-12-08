@@ -17,3 +17,10 @@ WHERE submitter_ip_hash = $1
 UPDATE submissions
 SET status = $2, error = $3, updated_at = now()
 WHERE id = $1;
+
+-- name: SetSubmissionScreenshots :exec
+UPDATE submissions
+SET desktop_screenshot_key = $2,
+    mobile_screenshot_key = $3,
+    updated_at = now()
+WHERE id = $1;

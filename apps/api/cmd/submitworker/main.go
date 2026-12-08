@@ -7,7 +7,6 @@ import (
 	"log"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"syscall"
 	"time"
 
@@ -20,6 +19,8 @@ import (
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/database"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/db"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/pipeline"
+	"github.com/jonathantrevino/portfolios.now/apps/api/internal/storage"
+	"github.com/jonathantrevino/portfolios.now/apps/api/internal/submit"
 )
 
 func main() {
@@ -63,10 +64,17 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	log.Println("browser started", queueURL)
+	log.Println("browser started")
 
 	defer stopBrowser()
 
+	bucket := os.Getenv("S3_SCREENSHOT_BUCKET")
+	if bucket == "" {
+		return errors.New("S3_SCREENSHOT_BUCKET is required")
+	}
+	store := storage.New(awsCfg, bucket)
+
+	d := deps{q: q, browserCtx: browserCtx, store: store}
 	for {
 		out, err := client.ReceiveMessage(ctx, &sqs.ReceiveMessageInput{
 			QueueUrl:            aws.String(queueURL),
@@ -86,7 +94,7 @@ func run() error {
 			log.Printf("got message: %s", aws.ToString(msg.Body))
 
 			// (later: load the submission, run the pipeline)
-			if !processMessage(ctx, browserCtx, q, aws.ToString(msg.Body)) {
+			if !processMessage(ctx, d, aws.ToString(msg.Body)) {
 				continue
 			}
 
@@ -105,7 +113,13 @@ type submitMessage struct {
 	SubmissionID string `json:"submission_id"`
 }
 
-func processMessage(ctx context.Context, browserCtx context.Context, q *db.Queries, body string) bool {
+type deps struct {
+	q          *db.Queries
+	browserCtx context.Context
+	store      *storage.Store
+}
+
+func processMessage(ctx context.Context, d deps, body string) bool {
 	var m submitMessage
 	if err := json.Unmarshal([]byte(body), &m); err != nil {
 		log.Printf("bad message body %q: %v", body, err)
@@ -118,7 +132,7 @@ func processMessage(ctx context.Context, browserCtx context.Context, q *db.Queri
 		return true
 	}
 
-	sub, err := q.GetSubmission(ctx, id)
+	sub, err := d.q.GetSubmission(ctx, id)
 	if err != nil {
 		log.Printf("loading %s: %v", m.SubmissionID, err)
 		return errors.Is(err, pgx.ErrNoRows)
@@ -130,36 +144,55 @@ func processMessage(ctx context.Context, browserCtx context.Context, q *db.Queri
 	}
 
 	// simulate processes
-	setStatus(ctx, q, id, "scanning")
+	setStatus(ctx, d.q, id, "scanning")
 	// TODO: Store finalURL
 	finalURL, err := pipeline.Verify(ctx, sub.Url)
 	if err != nil {
-		setStatus(ctx, q, id, "failed")
+		log.Printf("%s verify failed: %v", m.SubmissionID, err)
+		setFailed(ctx, d.q, id, "We couldn’t open your site. Check that it’s online and public.")
 		return true
 	}
 
-	setStatus(ctx, q, id, "capturing")
-	shots, err := pipeline.Capture(browserCtx, finalURL)
+	setStatus(ctx, d.q, id, "capturing")
+	shots, err := pipeline.Capture(d.browserCtx, finalURL)
 	if err != nil {
 		log.Printf("%s capture failed: %v", m.SubmissionID, err)
-		setStatus(ctx, q, id, "failed")
+		setStatus(ctx, d.q, id, "failed")
 		return true
 	}
 
-	// Temporary: save to disk until the S3 upload is built.
-	dir := filepath.Join("tmp", "screenshots")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		log.Printf("making screenshot folder: %v", err)
-	}
-	os.WriteFile(filepath.Join(dir, m.SubmissionID+"-desktop.png"), shots.Desktop, 0o644)
-	os.WriteFile(filepath.Join(dir, m.SubmissionID+"-mobile.png"), shots.Mobile, 0o644)
-	log.Printf("%s screenshots saved", m.SubmissionID)
+	desktopKey := "submissions/" + m.SubmissionID + "/desktop.png"
+	mobileKey := "submissions/" + m.SubmissionID + "/mobile.png"
 
-	setStatus(ctx, q, id, "ready_for_review")
+	if err := d.store.Put(ctx, desktopKey, "image/png", shots.Desktop); err != nil {
+		return retryLater(ctx, d.q, id, "uploading desktop screenshot", err)
+	}
+	if err := d.store.Put(ctx, mobileKey, "image/png", shots.Mobile); err != nil {
+		return retryLater(ctx, d.q, id, "uploading mobile screenshot", err)
+	}
+
+	err = d.q.SetSubmissionScreenshots(ctx, db.SetSubmissionScreenshotsParams{
+		ID:                   id,
+		DesktopScreenshotKey: pgtype.Text{String: desktopKey, Valid: true},
+		MobileScreenshotKey:  pgtype.Text{String: mobileKey, Valid: true},
+	})
+	if err != nil {
+		return retryLater(ctx, d.q, id, "saving screenshot keys", err)
+	}
+	log.Printf("%s screenshots uploaded", m.SubmissionID)
+
+	setStatus(ctx, d.q, id, "ready_for_review")
 	log.Printf("%s done", m.SubmissionID)
 	time.Sleep(3 * time.Second)
 
 	return true
+}
+
+// retryLater puts the submission back to queued and keeps the message, so SQS delivers it again.
+func retryLater(ctx context.Context, q *db.Queries, id pgtype.UUID, why string, err error) bool {
+	log.Printf("retrying later, %s: %v", why, err)
+	setStatus(ctx, q, id, submit.StatusQueued)
+	return false
 }
 
 func setStatus(ctx context.Context, q *db.Queries, id pgtype.UUID, status string) {
@@ -169,5 +202,16 @@ func setStatus(ctx context.Context, q *db.Queries, id pgtype.UUID, status string
 	})
 	if err != nil {
 		log.Printf("setting status %s: %v", status, err)
+	}
+}
+
+func setFailed(ctx context.Context, q *db.Queries, id pgtype.UUID, reason string) {
+	err := q.UpdateSubmissionStatus(ctx, db.UpdateSubmissionStatusParams{
+		ID:     id,
+		Status: submit.StatusFailed,
+		Error:  pgtype.Text{String: reason, Valid: true},
+	})
+	if err != nil {
+		log.Printf("setting failed: %v", err)
 	}
 }

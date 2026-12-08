@@ -89,6 +89,25 @@ func (q *Queries) GetSubmission(ctx context.Context, id pgtype.UUID) (GetSubmiss
 	return i, err
 }
 
+const setSubmissionScreenshots = `-- name: SetSubmissionScreenshots :exec
+UPDATE submissions
+SET desktop_screenshot_key = $2,
+    mobile_screenshot_key = $3,
+    updated_at = now()
+WHERE id = $1
+`
+
+type SetSubmissionScreenshotsParams struct {
+	ID                   pgtype.UUID `json:"id"`
+	DesktopScreenshotKey pgtype.Text `json:"desktop_screenshot_key"`
+	MobileScreenshotKey  pgtype.Text `json:"mobile_screenshot_key"`
+}
+
+func (q *Queries) SetSubmissionScreenshots(ctx context.Context, arg SetSubmissionScreenshotsParams) error {
+	_, err := q.db.Exec(ctx, setSubmissionScreenshots, arg.ID, arg.DesktopScreenshotKey, arg.MobileScreenshotKey)
+	return err
+}
+
 const updateSubmissionStatus = `-- name: UpdateSubmissionStatus :exec
 UPDATE submissions
 SET status = $2, error = $3, updated_at = now()
