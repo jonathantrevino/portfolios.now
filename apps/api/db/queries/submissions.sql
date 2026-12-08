@@ -1,7 +1,7 @@
 -- name: CreateSubmission :one
 INSERT INTO submissions (url, submitter_ip_hash)
 VALUES ($1, $2)
-RETURNING id, status, created_at;
+RETURNING id, url, status, created_at;
 
 -- name: GetSubmission :one
 SELECT id, url, status, error, name, role, company, created_at, updated_at

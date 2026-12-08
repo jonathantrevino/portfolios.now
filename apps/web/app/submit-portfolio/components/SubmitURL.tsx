@@ -24,7 +24,7 @@ export function StepSubmitURL({ onNext }: StepProps) {
       setError("root.server", { message: result.error });
       return;
     }
-    onNext();
+    onNext(result.data.id, result.data.url);
   };
 
   return (

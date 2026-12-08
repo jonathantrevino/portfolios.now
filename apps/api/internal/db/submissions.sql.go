@@ -27,7 +27,7 @@ func (q *Queries) CountRecentSubmissionsByIP(ctx context.Context, submitterIpHas
 const createSubmission = `-- name: CreateSubmission :one
 INSERT INTO submissions (url, submitter_ip_hash)
 VALUES ($1, $2)
-RETURNING id, status, created_at
+RETURNING id, url, status, created_at
 `
 
 type CreateSubmissionParams struct {
@@ -37,6 +37,7 @@ type CreateSubmissionParams struct {
 
 type CreateSubmissionRow struct {
 	ID        pgtype.UUID        `json:"id"`
+	Url       string             `json:"url"`
 	Status    string             `json:"status"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
@@ -44,7 +45,12 @@ type CreateSubmissionRow struct {
 func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionParams) (CreateSubmissionRow, error) {
 	row := q.db.QueryRow(ctx, createSubmission, arg.Url, arg.SubmitterIpHash)
 	var i CreateSubmissionRow
-	err := row.Scan(&i.ID, &i.Status, &i.CreatedAt)
+	err := row.Scan(
+		&i.ID,
+		&i.Url,
+		&i.Status,
+		&i.CreatedAt,
+	)
 	return i, err
 }
 

@@ -1,13 +1,8 @@
 "use client";
 
-import { CheckCircle2, Circle, Link, Loader2, XCircle } from "lucide-react";
-import { Input } from "../../components/Input";
 import { StepIndicator } from "../../components/StepIndicator";
-import { Button } from "../../components/Button";
 import { useState } from "react";
 
-import { SubmitHandler, useForm } from "react-hook-form";
-import { StepHeader } from "./components/StepHeader";
 import { StepSubmitURL } from "./components/SubmitURL";
 import { StepScanning } from "./components/Scanning";
 import { StepFailed } from "./components/Failed";
@@ -27,7 +22,7 @@ const SUBMIT_PORTFOLIO_SCREENS: Record<
 const TOTAL_STEPS = 3;
 
 export type StepProps = {
-  onNext: () => void;
+  onNext: (id: string, url: string) => void;
   onFail?: () => void;
   onBack?: () => void;
 };
@@ -35,6 +30,10 @@ export type StepProps = {
 export default function page() {
   const [screen, setScreen] = useState<Screen>("submit");
   const { step, label, working } = SUBMIT_PORTFOLIO_SCREENS[screen];
+  const [submission, setSubmission] = useState<{
+    id: string;
+    url: string;
+  } | null>(null);
 
   return (
     <div className="space-y-4">
@@ -46,12 +45,19 @@ export default function page() {
       />
       {screen === "submit" && (
         <StepSubmitURL
-          onNext={() => setScreen("scanning")}
+          onNext={(id, url) => {
+            setSubmission({ id, url });
+            setScreen("scanning");
+          }}
           onFail={() => setScreen("failed")}
         />
       )}
-      {screen === "scanning" && (
-        <StepScanning onNext={() => setScreen("review")} />
+      {screen === "scanning" && submission && (
+        <StepScanning
+          scanId={submission.id}
+          url={submission.url}
+          onNext={() => setScreen("review")}
+        />
       )}
       {screen === "failed" && (
         <StepFailed onNext={() => setScreen("scanning")} />

@@ -48,6 +48,7 @@ func run() error {
 	router.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		if err := pool.Ping(r.Context()); err != nil {
 			httpx.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "database unavailable"})
+			return
 		}
 		httpx.WriteJSON(w, 200, map[string]string{"status": "ok"})
 	})

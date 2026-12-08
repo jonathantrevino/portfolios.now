@@ -10,6 +10,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/db"
@@ -26,9 +27,11 @@ type Config struct {
 }
 
 func RegisterRoutes(mux *http.ServeMux, pool *pgxpool.Pool, cfg Config) {
+	log.Println("registering submit routes, including GET /submit/{id}")
 	q := db.New(pool)
 	mux.HandleFunc("POST /submit", createSubmission(q, cfg))
 	mux.HandleFunc("POST /submit/verify", handleVerify)
+	mux.HandleFunc("GET /submit/{id}", getSubmission(q))
 }
 
 // verify url is a valid link and website, avoid captcha screens
@@ -105,6 +108,7 @@ func createSubmission(q *db.Queries, cfg Config) http.HandlerFunc {
 
 		httpx.WriteJSON(w, http.StatusAccepted, map[string]any{
 			"id":     sub.ID,
+			"url":    sub.Url,
 			"status": sub.Status,
 		})
 	}
@@ -136,4 +140,33 @@ func normalizeUrl(raw string) (string, error) {
 	u.RawQuery = ""
 	u.Path = strings.TrimSuffix(u.Path, "/")
 	return u.String(), nil
+}
+
+func getSubmission(q *db.Queries) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var id pgtype.UUID
+
+		if err := id.Scan(r.PathValue("id")); err != nil {
+			httpx.WriteError(w, http.StatusNotFound, "Submission not found")
+			return
+		}
+
+		sub, err := q.GetSubmission(r.Context(), id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			httpx.WriteError(w, http.StatusNotFound, "Submission not found")
+			return
+		}
+
+		if err != nil {
+			log.Printf("submit: loading %s: %v", r.PathValue("id"), err)
+			httpx.WriteError(w, http.StatusInternalServerError, "Couldn’t load your submission.")
+			return
+		}
+
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{
+			"id":     sub.ID,
+			"status": sub.Status,
+			"error":  sub.Error,
+		})
+	}
 }
