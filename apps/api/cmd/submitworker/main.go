@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -58,6 +59,14 @@ func run() error {
 
 	log.Printf("submit worker listening on %s", queueURL)
 
+	browserCtx, stopBrowser, err := pipeline.NewBrowser(ctx)
+	if err != nil {
+		return err
+	}
+	log.Println("browser started", queueURL)
+
+	defer stopBrowser()
+
 	for {
 		out, err := client.ReceiveMessage(ctx, &sqs.ReceiveMessageInput{
 			QueueUrl:            aws.String(queueURL),
@@ -77,7 +86,7 @@ func run() error {
 			log.Printf("got message: %s", aws.ToString(msg.Body))
 
 			// (later: load the submission, run the pipeline)
-			if !processMessage(ctx, q, aws.ToString(msg.Body)) {
+			if !processMessage(ctx, browserCtx, q, aws.ToString(msg.Body)) {
 				continue
 			}
 
@@ -96,7 +105,7 @@ type submitMessage struct {
 	SubmissionID string `json:"submission_id"`
 }
 
-func processMessage(ctx context.Context, q *db.Queries, body string) bool {
+func processMessage(ctx context.Context, browserCtx context.Context, q *db.Queries, body string) bool {
 	var m submitMessage
 	if err := json.Unmarshal([]byte(body), &m); err != nil {
 		log.Printf("bad message body %q: %v", body, err)
@@ -123,15 +132,28 @@ func processMessage(ctx context.Context, q *db.Queries, body string) bool {
 	// simulate processes
 	setStatus(ctx, q, id, "scanning")
 	// TODO: Store finalURL
-	if _, err := pipeline.Verify(ctx, sub.Url); err != nil {
+	finalURL, err := pipeline.Verify(ctx, sub.Url)
+	if err != nil {
 		setStatus(ctx, q, id, "failed")
 		return true
 	}
 
-	time.Sleep(3 * time.Second)
-
 	setStatus(ctx, q, id, "capturing")
-	time.Sleep(3 * time.Second)
+	shots, err := pipeline.Capture(browserCtx, finalURL)
+	if err != nil {
+		log.Printf("%s capture failed: %v", m.SubmissionID, err)
+		setStatus(ctx, q, id, "failed")
+		return true
+	}
+
+	// Temporary: save to disk until the S3 upload is built.
+	dir := filepath.Join("tmp", "screenshots")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		log.Printf("making screenshot folder: %v", err)
+	}
+	os.WriteFile(filepath.Join(dir, m.SubmissionID+"-desktop.png"), shots.Desktop, 0o644)
+	os.WriteFile(filepath.Join(dir, m.SubmissionID+"-mobile.png"), shots.Mobile, 0o644)
+	log.Printf("%s screenshots saved", m.SubmissionID)
 
 	setStatus(ctx, q, id, "ready_for_review")
 	log.Printf("%s done", m.SubmissionID)
