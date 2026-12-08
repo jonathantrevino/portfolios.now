@@ -1,159 +1,107 @@
-# Turborepo starter
+<p align="center">
+  <a href="https://portfolios.now">
+    <img src="./.github/assets/logo.svg" alt="portfolios.now" width="64" height="64">
+  </a>
+</p>
 
-This Turborepo starter is maintained by the Turborepo core team.
+<h1 align="center">portfolios.now</h1>
 
-## Using this example
+<p align="center">
+  Portfolio inspiration from designers, developers and creatives, kept up to date automatically.
+</p>
 
-Run the following command:
+<p align="center">
+  <a href="https://portfolios.now"><strong>Visit the site</strong></a>
+  ·
+  <a href="https://portfolios.now/submit-portfolio">Submit your portfolio</a>
+  ·
+  <a href="https://github.com/jonathantrevino/portfolios.now/issues">Report a problem</a>
+</p>
 
-```sh
-npx create-turbo@latest
+<p align="center">
+  <img src="./.github/assets/screenshot.png" alt="The portfolios.now homepage, showing a grid of portfolio previews" width="900">
+</p>
+
+---
+
+## What it is
+
+Most portfolio inspiration lists go stale. Links break, people change jobs, and the screenshots show sites that were redesigned years ago.
+
+portfolios.now fixes that. You submit your portfolio once, and it stays current: every listing is rescanned on a schedule, so the screenshot, role and company match what's live today. When a scan needs a second look, a person checks it.
+
+## Features
+
+- Browse personal portfolio websites by role: product design, brand design, development, illustration, motion and photography
+- Search by name, role or company, including people's past companies
+- Switch every preview between the desktop and mobile version of the site
+- Submit a portfolio with just its URL. It's scanned, screenshotted and filled in for you to review
+- Optionally verify your domain with a DNS record
+- Listings are rescanned automatically, so they don't go out of date
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Next.js web app] -->|server action| B[Go API<br>on AWS Lambda]
+    B --> C[(Postgres)]
+    B -->|submission id| D[[SQS queue]]
+    D --> E[Submit worker<br>on ECS Fargate]
+    E -->|verify, screenshot, extract| F[The submitted site]
+    E --> C
+    E --> G[(S3: screenshots)]
 ```
 
-## What's inside?
+1. **Submitting:** the web app sends the URL to the API, which checks it, rate-limits by hashed IP, saves the submission and puts its id on a queue.
+2. **Scanning:** a worker picks the job up, confirms the site loads and is a public web page, takes desktop and mobile screenshots, and pulls out the person's name, role and company.
+3. **Progress:** the submit page polls the API and shows each step as it happens.
+4. **Review:** the submitter checks the details before the listing goes live.
+5. **Staying current:** the same worker rescans listings on a schedule.
 
-This Turborepo includes the following packages/apps:
+## Tech stack
 
-### Apps and Packages
+| Area            | Tools                                                                  |
+| --------------- | ---------------------------------------------------------------------- |
+| Web             | Next.js (App Router), React, TypeScript, Tailwind CSS, React Hook Form |
+| API             | Go, `net/http`, pgx                                                    |
+| Database        | PostgreSQL, goose (migrations), sqlc (type-safe queries)               |
+| Background jobs | Amazon SQS, Go worker on ECS Fargate, headless Chrome                  |
+| Auth            | Amazon Cognito (admin only)                                            |
+| Infrastructure  | AWS Lambda, API Gateway, RDS, S3, Terraform                            |
+| Monorepo        | pnpm workspaces, Turborepo                                             |
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+## Repository layout
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```
+apps/
+  web/                  Next.js site
+  api/
+    cmd/api/            HTTP API (runs locally or on Lambda)
+    cmd/submitworker/   Background worker for scanning submissions
+    internal/           Shared Go packages
+    db/migrations/      Database schema
+    db/queries/         SQL for sqlc
+packages/
+  eslint-config/        Shared ESLint config
+  typescript-config/    Shared TypeScript config
 ```
 
-Without global `turbo`, use your package manager:
+## Status
 
-```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
-```
+portfolios.now is in active development. Submitting, verifying and the scan progress page work today. Screenshots, detail extraction and scheduled rescans are being built now.
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
+## Contributing
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+The easiest way to help is to [submit your portfolio](https://portfolios.now/submit-portfolio) or [open an issue](https://github.com/jonathantrevino/portfolios.now/issues) if something looks wrong.
 
-```sh
-turbo build --filter=docs
-```
+This repository is shared so you can see how the site is built. It isn't set up to be run or deployed by others: the infrastructure configuration and environment settings aren't included.
 
-Without global `turbo`:
+## License
 
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
+[LICENSE NAME]. See [LICENSE](./LICENSE) for details.
 
-### Develop
+---
 
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+<p align="center">
+  If you find this useful, a ⭐ on the repo helps other people find it.
+</p>
