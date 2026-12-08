@@ -3,11 +3,16 @@
   "private": true,
   "scripts": {
     "build": "turbo run build",
-    "dev": "turbo run dev",
+    "dev": "turbo run dev dev:worker",
     "lint": "turbo run lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,css,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,css,md,yml,yaml}\"",
     "check-types": "turbo run check-types",
-    "env:sync": "./scripts/sync-env.sh"
+    "env:sync": "./scripts/sync-env.sh",
+    "db:migrate": "pnpm --filter api db:migrate",
+    "db:status": "pnpm --filter api db:status",
+    "db:generate": "pnpm --filter api db:generate",
+    "test": "turbo run test"
   },
   "devDependencies": {
     "prettier": "3.9.6",
