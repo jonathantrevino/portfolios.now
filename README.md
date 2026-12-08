@@ -98,7 +98,7 @@ This repository is shared so you can see how the site is built. It isn't set up 
 
 ## License
 
-[LICENSE NAME]. See [LICENSE](./LICENSE) for details.
+MIT. See [LICENSE](./LICENSE) for details.
 
 ---
 
