@@ -31,7 +31,7 @@ export function StepSubmitURL({ onNext }: StepProps) {
     <div>
       <StepHeader
         title="Submit your portfolio"
-        description="Paste the link to your portfolio. We scan it and fill in your details, and you can check everything before it goes live."
+        description="Paste the link to your portfolio. We take screenshots of it, and you can check everything before it goes live."
       />
 
       {errors.root?.server && (
