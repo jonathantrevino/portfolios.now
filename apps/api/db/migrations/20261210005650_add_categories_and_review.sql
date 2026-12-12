@@ -7,7 +7,11 @@ CREATE TABLE categories (
 
 INSERT INTO categories (slug, label, sort_order)
 VALUES 
-	('development', 'Development', 0)
+	('developers', 'Developers', 0),
+	('designers', 'Designers', 1),
+	('motion-designers', 'Motion Designers', 2),
+	('illustrators', 'Illustrators', 3),
+	('photographers', 'Photographers', 4);
 
 -- +goose Down
 SELECT 'down SQL query';
