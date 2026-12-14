@@ -4,7 +4,7 @@ VALUES ($1, $2)
 RETURNING id, url, status, created_at;
 
 -- name: GetSubmission :one
-SELECT id, url, status, error, name, role, company, created_at, updated_at
+SELECT id, url, status, error, name, role_slug, company, created_at, updated_at
 FROM submissions
 WHERE id = $1;
 

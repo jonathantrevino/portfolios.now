@@ -8,17 +8,30 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Category struct {
+	Slug      string `json:"slug"`
+	Label     string `json:"label"`
+	SortOrder int32  `json:"sort_order"`
+}
+
+type Role struct {
+	Slug      string `json:"slug"`
+	Label     string `json:"label"`
+	Category  string `json:"category"`
+	SortOrder int32  `json:"sort_order"`
+}
+
 type Submission struct {
 	ID                   pgtype.UUID        `json:"id"`
 	Url                  string             `json:"url"`
 	Status               string             `json:"status"`
 	Error                pgtype.Text        `json:"error"`
 	Name                 pgtype.Text        `json:"name"`
-	Role                 pgtype.Text        `json:"role"`
 	Company              pgtype.Text        `json:"company"`
 	CreatedAt            pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
 	SubmitterIpHash      pgtype.Text        `json:"submitter_ip_hash"`
 	DesktopScreenshotKey pgtype.Text        `json:"desktop_screenshot_key"`
 	MobileScreenshotKey  pgtype.Text        `json:"mobile_screenshot_key"`
+	RoleSlug             pgtype.Text        `json:"role_slug"`
 }

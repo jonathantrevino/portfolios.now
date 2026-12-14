@@ -55,7 +55,7 @@ func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionPara
 }
 
 const getSubmission = `-- name: GetSubmission :one
-SELECT id, url, status, error, name, role, company, created_at, updated_at
+SELECT id, url, status, error, name, role_slug, company, created_at, updated_at
 FROM submissions
 WHERE id = $1
 `
@@ -66,7 +66,7 @@ type GetSubmissionRow struct {
 	Status    string             `json:"status"`
 	Error     pgtype.Text        `json:"error"`
 	Name      pgtype.Text        `json:"name"`
-	Role      pgtype.Text        `json:"role"`
+	RoleSlug  pgtype.Text        `json:"role_slug"`
 	Company   pgtype.Text        `json:"company"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
@@ -81,7 +81,7 @@ func (q *Queries) GetSubmission(ctx context.Context, id pgtype.UUID) (GetSubmiss
 		&i.Status,
 		&i.Error,
 		&i.Name,
-		&i.Role,
+		&i.RoleSlug,
 		&i.Company,
 		&i.CreatedAt,
 		&i.UpdatedAt,
