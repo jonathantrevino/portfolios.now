@@ -95,3 +95,51 @@ export async function getScanStatus(
   if (!result.ok) return result;
   return ok(toScanResponse(result.data));
 }
+
+export type RoleOption = {
+  slug: string;
+  label: string;
+  category_slug: string;
+  category_label: string;
+};
+
+export type ReviewData = {
+  url: string;
+  name: string | null;
+  role_slug: string | null;
+  company: string | null;
+  desktop_url: string;
+  mobile_url: string;
+};
+
+export type DetailsInput = { name: string; roleSlug: string; company: string };
+
+export async function getReview(id: string) {
+  return apiFetch<ReviewData>(`/submit/${id}/review`);
+}
+
+export async function getRoles() {
+  return apiFetch<RoleOption[]>("/roles");
+}
+
+export async function submitDetails(
+  id: string,
+  values: DetailsInput,
+): Promise<ActionResult<null>> {
+  const saved = await apiFetch<unknown>(`/submit/${id}/details`, {
+    method: "PUT",
+    body: JSON.stringify({
+      name: values.name,
+      role_slug: values.roleSlug,
+      company: values.company,
+    }),
+  });
+  if (!saved.ok) return saved;
+
+  const confirmed = await apiFetch<unknown>(`/submit/${id}/confirm`, {
+    method: "POST",
+  });
+  if (!confirmed.ok) return confirmed;
+
+  return ok(null);
+}

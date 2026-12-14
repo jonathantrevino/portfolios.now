@@ -6,6 +6,7 @@ import { useState } from "react";
 import { StepSubmitURL } from "./components/SubmitURL";
 import { StepScanning } from "./components/Scanning";
 import { StepFailed } from "./components/Failed";
+import { StepReview } from "./components/Review";
 
 type Screen = "submit" | "scanning" | "failed" | "review" | "done";
 const SUBMIT_PORTFOLIO_SCREENS: Record<
@@ -58,6 +59,9 @@ export default function page() {
           url={submission.url}
           onNext={() => setScreen("review")}
         />
+      )}
+      {screen === "review" && submission && (
+        <StepReview scanId={submission.id} onNext={() => setScreen("done")} />
       )}
       {screen === "failed" && (
         <StepFailed onNext={() => setScreen("scanning")} />
