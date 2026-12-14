@@ -1,6 +1,14 @@
 import NextAuth from "next-auth";
 import Cognito from "next-auth/providers/cognito";
 
+function decodeJwt(jwt: string) {
+  const payload = jwt.split(".")[1];
+  if (!payload) {
+    throw new Error("Invalid JWT: missing payload");
+  }
+  return JSON.parse(Buffer.from(payload, "base64url").toString());
+}
+
 async function refreshAccessToken(refreshToken: string) {
   const res = await fetch(`${process.env.COGNITO_LOGIN_DOMAIN}/oauth2/token`, {
     method: "POST",
@@ -18,7 +26,11 @@ async function refreshAccessToken(refreshToken: string) {
     }),
   });
   if (!res.ok) throw new Error("refresh failed");
-  return (await res.json()) as { access_token: string; expires_in: number };
+  return (await res.json()) as {
+    access_token: string;
+    id_token: string;
+    expires_in: number;
+  };
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -42,17 +54,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return token;
       }
 
-      // 3. Expired: get a new one with the refresh token
+      // 3. Expired: refresh, and re-read groups so role changes take effect
       try {
         const fresh = await refreshAccessToken(token.refreshToken as string);
+        const claims = decodeJwt(fresh.id_token);
         return {
           ...token,
+          groups: (claims["cognito:groups"] as string[] | undefined) ?? [],
           accessToken: fresh.access_token,
           expiresAt: Math.floor(Date.now() / 1000) + fresh.expires_in,
           error: undefined,
         };
       } catch {
-        return { ...token, error: "RefreshTokenError" };
+        // Refresh failed (revoked or expired): end the session
+        return null;
       }
     },
     async session({ session, token }) {
