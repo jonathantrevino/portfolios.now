@@ -6,6 +6,7 @@ import { MobileNavigation } from "./MobileNavigation";
 export async function Navigation() {
   const session = await auth();
   const isAdmin = session?.user.groups?.includes("admins") ?? false;
+  console.log(session);
   return (
     <nav className="max-w-300 h-18 mx-auto flex justify-between items-center gap-20 px-6">
       <div className="flex items-center gap-7">
