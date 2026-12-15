@@ -32,6 +32,7 @@ func RegisterRoutes(mux *http.ServeMux, pool *pgxpool.Pool, cfg Config) {
 	mux.HandleFunc("POST /submit", createSubmission(q, cfg))
 	mux.HandleFunc("POST /submit/verify", handleVerify)
 	mux.HandleFunc("GET /submit/{id}", getSubmission(q))
+	mux.HandleFunc("GET /submit/{id}/review", getReview(q))
 }
 
 // verify url is a valid link and website, avoid captcha screens
@@ -167,6 +168,39 @@ func getSubmission(q *db.Queries) http.HandlerFunc {
 			"id":     sub.ID,
 			"status": sub.Status,
 			"error":  sub.Error,
+		})
+	}
+}
+
+func getReview(q *db.Queries) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var id pgtype.UUID
+
+		if err := id.Scan(r.PathValue("id")); err != nil {
+			httpx.WriteError(w, http.StatusNotFound, "Submission not found")
+			return
+		}
+
+		sub, err := q.ReviewSubmission(r.Context(), id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			httpx.WriteError(w, http.StatusNotFound, "Submission not found")
+			return
+		}
+
+		if err != nil {
+			log.Printf("submit: loading %s: %v", r.PathValue("id"), err)
+			httpx.WriteError(w, http.StatusInternalServerError, "Couldn’t load your submission.")
+			return
+		}
+
+		httpx.WriteJSON(w, http.StatusOK, map[string]any{
+			"id":                     sub.ID,
+			"status":                 sub.Status,
+			"error":                  sub.Error,
+			"name":                   sub.Name,
+			"company":                sub.Company,
+			"desktop_screenshot_key": sub.DesktopScreenshotKey,
+			"mobile_screenshot_key":  sub.MobileScreenshotKey,
 		})
 	}
 }

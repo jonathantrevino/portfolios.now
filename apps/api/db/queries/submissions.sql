@@ -8,6 +8,12 @@ SELECT id, url, status, error, name, role_slug, company, created_at, updated_at
 FROM submissions
 WHERE id = $1;
 
+-- name: ReviewSubmission :one
+SELECT id, url, status, error, name, role_slug, company, desktop_screenshot_key, mobile_screenshot_key
+FROM submissions
+WHERE id = $1;
+
+
 -- name: CountRecentSubmissionsByIP :one
 SELECT count(*) FROM submissions
 WHERE submitter_ip_hash = $1

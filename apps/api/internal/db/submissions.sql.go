@@ -89,6 +89,41 @@ func (q *Queries) GetSubmission(ctx context.Context, id pgtype.UUID) (GetSubmiss
 	return i, err
 }
 
+const reviewSubmission = `-- name: ReviewSubmission :one
+SELECT id, url, status, error, name, role_slug, company, desktop_screenshot_key, mobile_screenshot_key
+FROM submissions
+WHERE id = $1
+`
+
+type ReviewSubmissionRow struct {
+	ID                   pgtype.UUID `json:"id"`
+	Url                  string      `json:"url"`
+	Status               string      `json:"status"`
+	Error                pgtype.Text `json:"error"`
+	Name                 pgtype.Text `json:"name"`
+	RoleSlug             pgtype.Text `json:"role_slug"`
+	Company              pgtype.Text `json:"company"`
+	DesktopScreenshotKey pgtype.Text `json:"desktop_screenshot_key"`
+	MobileScreenshotKey  pgtype.Text `json:"mobile_screenshot_key"`
+}
+
+func (q *Queries) ReviewSubmission(ctx context.Context, id pgtype.UUID) (ReviewSubmissionRow, error) {
+	row := q.db.QueryRow(ctx, reviewSubmission, id)
+	var i ReviewSubmissionRow
+	err := row.Scan(
+		&i.ID,
+		&i.Url,
+		&i.Status,
+		&i.Error,
+		&i.Name,
+		&i.RoleSlug,
+		&i.Company,
+		&i.DesktopScreenshotKey,
+		&i.MobileScreenshotKey,
+	)
+	return i, err
+}
+
 const setSubmissionScreenshots = `-- name: SetSubmissionScreenshots :exec
 UPDATE submissions
 SET desktop_screenshot_key = $2,
