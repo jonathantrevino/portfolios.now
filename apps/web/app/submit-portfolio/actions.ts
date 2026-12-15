@@ -108,8 +108,8 @@ export type ReviewData = {
   name: string | null;
   role_slug: string | null;
   company: string | null;
-  desktop_url: string;
-  mobile_url: string;
+  desktop_screenshot_key: string;
+  mobile_screenshot_key: string;
 };
 
 export type DetailsInput = { name: string; roleSlug: string; company: string };

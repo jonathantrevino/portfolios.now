@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useForm, type SubmitHandler } from "react-hook-form";
-import { CircleAlert, Monitor, Smartphone } from "lucide-react";
+import { ChevronDown, CircleAlert, Monitor, Smartphone } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/Input";
 import {
@@ -14,6 +14,7 @@ import {
   type RoleOption,
 } from "../actions";
 import { StepHeader } from "./StepHeader";
+import { capitalizeWords } from "@/lib/format";
 
 type Loaded = { review: ReviewData; roles: RoleOption[] };
 
@@ -33,6 +34,7 @@ export function StepReview({
     handleSubmit,
     reset,
     watch,
+    setValue,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<DetailsInput>({
@@ -116,6 +118,8 @@ export function StepReview({
     : "Choose a role";
   const site = new URL(loaded.review.url).hostname;
 
+  console.log(loaded.review);
+
   return (
     <div className="space-y-8">
       <StepHeader
@@ -154,6 +158,7 @@ export function StepReview({
                 value: 100,
                 message: "Keep it under 100 characters.",
               },
+              onBlur: (e) => setValue("name", capitalizeWords(e.target.value)),
             })}
           />
 
@@ -161,30 +166,39 @@ export function StepReview({
             <label htmlFor="role" className="text-sm font-semibold text-ink">
               Role
             </label>
-            <select
-              id="role"
-              aria-invalid={errors.roleSlug ? true : undefined}
-              aria-describedby={errors.roleSlug ? "role-error" : undefined}
-              className={[
-                "min-h-11 w-full rounded-xl bg-white px-4 text-[15px] text-ink",
-                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-                errors.roleSlug ? "border border-error" : "border border-line",
-              ].join(" ")}
-              {...register("roleSlug", { required: "Choose your role." })}
-            >
-              <option value="" disabled>
-                Choose your role
-              </option>
-              {groups.map(([category, roles]) => (
-                <optgroup key={category} label={category}>
-                  {roles.map((role) => (
-                    <option key={role.slug} value={role.slug}>
-                      {role.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            <div className="relative">
+              <select
+                id="role"
+                aria-invalid={errors.roleSlug ? true : undefined}
+                aria-describedby={errors.roleSlug ? "role-error" : undefined}
+                className={[
+                  "min-h-11 w-full appearance-none rounded-xl bg-white pr-11 pl-4 text-[15px] text-ink",
+                  "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+                  errors.roleSlug
+                    ? "border border-error"
+                    : "border border-line",
+                ].join(" ")}
+                {...register("roleSlug", { required: "Choose your role." })}
+              >
+                <option value="" disabled>
+                  Choose your role
+                </option>
+                {groups.map(([category, roles]) => (
+                  <optgroup key={category + roles} label={category}>
+                    {roles.map((role) => (
+                      <option key={role.slug} value={role.slug}>
+                        {role.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                size={18}
+                className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-icon"
+              />
+            </div>
             {errors.roleSlug && (
               <p id="role-error" className="text-sm font-medium text-error">
                 {errors.roleSlug.message}
@@ -202,6 +216,8 @@ export function StepReview({
                 value: 100,
                 message: "Keep it under 100 characters.",
               },
+              onBlur: (e) =>
+                setValue("company", capitalizeWords(e.target.value)),
             })}
           />
 
@@ -251,8 +267,8 @@ export function StepReview({
             <img
               src={
                 view === "mobile"
-                  ? loaded.review.mobile_url
-                  : loaded.review.desktop_url
+                  ? loaded.review.mobile_screenshot_key
+                  : loaded.review.desktop_screenshot_key
               }
               alt={`${view === "mobile" ? "Mobile" : "Desktop"} screenshot of ${site}`}
               className={[
