@@ -1,7 +1,6 @@
 import { Search } from "lucide-react";
 import { Hero } from "../components/Hero";
 import { Input } from "../components/Input";
-import { Navigation } from "../components/Navigation";
 import { Button, ButtonLink } from "../components/Button";
 import { PortfolioList } from "@/components/portfolio/List";
 import { Footer } from "@/components/Footer";
@@ -19,7 +18,6 @@ export default function Home() {
 
   return (
     <div>
-      <Navigation />
       <header className="max-w-300 mx-auto px-6 pt-12 pb-10">
         <Hero
           title="Portfolio inspiration from designers, developers and creatives"

@@ -5,6 +5,7 @@ import {
   EB_Garamond,
 } from "next/font/google";
 import "./globals.css";
+import { Navigation } from "../components/Navigation";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const garamond = EB_Garamond({
@@ -32,7 +33,10 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${bricolage.variable} ${plexMono.variable} ${garamond.variable} mx-auto`}
     >
-      <body>{children}</body>
+      <body className="flex">
+        <Navigation />
+        {children}
+      </body>
     </html>
   );
 }
