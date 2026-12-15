@@ -13,6 +13,9 @@ SELECT id, url, status, error, name, role_slug, company, desktop_screenshot_key,
 FROM submissions
 WHERE id = $1;
 
+-- name: GetRoles :many
+SELECT slug, label, category, sort_order
+FROM roles;
 
 -- name: CountRecentSubmissionsByIP :one
 SELECT count(*) FROM submissions

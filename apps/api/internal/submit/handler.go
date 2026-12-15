@@ -7,32 +7,27 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jonathantrevino/portfolios.now/apps/api/internal/config"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/db"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/httpx"
 )
 
 const maxPerHour = 2
 
-type Config struct {
-	InternalSecret string
-	IPHashSalt     string
-	SQS            *sqs.Client
-	SubmitQueueURL string
-}
-
-func RegisterRoutes(mux *http.ServeMux, pool *pgxpool.Pool, cfg Config) {
+func RegisterRoutes(mux *http.ServeMux, pool *pgxpool.Pool, cfg config.Config) {
 	log.Println("registering submit routes, including GET /submit/{id}")
 	q := db.New(pool)
 	mux.HandleFunc("POST /submit", createSubmission(q, cfg))
 	mux.HandleFunc("POST /submit/verify", handleVerify)
 	mux.HandleFunc("GET /submit/{id}", getSubmission(q))
-	mux.HandleFunc("GET /submit/{id}/review", getReview(q))
+	mux.HandleFunc("GET /submit/{id}/review", getReview(q, cfg))
 }
 
 // verify url is a valid link and website, avoid captcha screens
@@ -44,7 +39,7 @@ type createRequest struct {
 	URL string `json:"url"`
 }
 
-func createSubmission(q *db.Queries, cfg Config) http.HandlerFunc {
+func createSubmission(q *db.Queries, cfg config.Config) http.HandlerFunc {
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		log.Printf("secret present: %t, matches: %t, client ip: %q",
@@ -172,7 +167,7 @@ func getSubmission(q *db.Queries) http.HandlerFunc {
 	}
 }
 
-func getReview(q *db.Queries) http.HandlerFunc {
+func getReview(q *db.Queries, cfg config.Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var id pgtype.UUID
 
@@ -193,14 +188,30 @@ func getReview(q *db.Queries) http.HandlerFunc {
 			return
 		}
 
+		// presign screenshots for 15 minutes
+		desktopScreenshotKey, err := cfg.Store.PresignGet(r.Context(), sub.DesktopScreenshotKey.String, 15*time.Minute)
+		if err != nil {
+			log.Printf("review %s: %v", r.PathValue("id"), err)
+			httpx.WriteError(w, http.StatusInternalServerError, "Couldn’t load your screenshots.")
+			return
+		}
+
+		mobileScreenshotKey, err := cfg.Store.PresignGet(r.Context(), sub.MobileScreenshotKey.String, 15*time.Minute)
+		if err != nil {
+			log.Printf("review %s: %v", r.PathValue("id"), err)
+			httpx.WriteError(w, http.StatusInternalServerError, "Couldn’t load your screenshots.")
+			return
+		}
+
 		httpx.WriteJSON(w, http.StatusOK, map[string]any{
 			"id":                     sub.ID,
+			"url":                    sub.Url,
 			"status":                 sub.Status,
 			"error":                  sub.Error,
 			"name":                   sub.Name,
 			"company":                sub.Company,
-			"desktop_screenshot_key": sub.DesktopScreenshotKey,
-			"mobile_screenshot_key":  sub.MobileScreenshotKey,
+			"desktop_screenshot_key": desktopScreenshotKey,
+			"mobile_screenshot_key":  mobileScreenshotKey,
 		})
 	}
 }

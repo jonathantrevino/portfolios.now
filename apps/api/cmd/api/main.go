@@ -10,12 +10,15 @@ import (
 	"time"
 
 	"github.com/aws/aws-lambda-go/lambda"
-	"github.com/aws/aws-sdk-go-v2/config"
+	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/awslabs/aws-lambda-go-api-proxy/httpadapter"
 	"github.com/joho/godotenv"
+	cfg "github.com/jonathantrevino/portfolios.now/apps/api/internal/config"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/database"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/httpx"
+	"github.com/jonathantrevino/portfolios.now/apps/api/internal/roles"
+	"github.com/jonathantrevino/portfolios.now/apps/api/internal/storage"
 	"github.com/jonathantrevino/portfolios.now/apps/api/internal/submit"
 )
 
@@ -53,9 +56,14 @@ func run() error {
 		httpx.WriteJSON(w, 200, map[string]string{"status": "ok"})
 	})
 
-	awsCfg, err := config.LoadDefaultConfig(ctx)
+	awsCfg, err := awsconfig.LoadDefaultConfig(ctx)
 	if err != nil {
 		return fmt.Errorf("loading AWS config: %w", err)
+	}
+
+	bucket := os.Getenv("S3_SCREENSHOT_BUCKET")
+	if bucket == "" {
+		return errors.New("S3_SCREENSHOT_BUCKET is required")
 	}
 
 	queueURL := os.Getenv("SQS_SUBMIT_QUEUE_URL")
@@ -64,10 +72,11 @@ func run() error {
 	}
 
 	// secrets for rate limitting using hashed ips
-	cfg := submit.Config{
+	cfg := cfg.Config{
 		InternalSecret: os.Getenv("INTERNAL_API_SECRET"),
 		IPHashSalt:     os.Getenv("IP_HASH_SALT"),
 		SQS:            sqs.NewFromConfig(awsCfg),
+		Store:          storage.New(awsCfg, bucket),
 		SubmitQueueURL: queueURL,
 	}
 
@@ -77,6 +86,7 @@ func run() error {
 
 	// register extra routes
 	submit.RegisterRoutes(router, pool, cfg)
+	roles.RegisterRoutes(router, pool, cfg)
 
 	// run in lambda
 	if os.Getenv("AWS_LAMBDA_FUNCTION_NAME") != "" {

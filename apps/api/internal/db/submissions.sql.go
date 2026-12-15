@@ -54,6 +54,36 @@ func (q *Queries) CreateSubmission(ctx context.Context, arg CreateSubmissionPara
 	return i, err
 }
 
+const getRoles = `-- name: GetRoles :many
+SELECT slug, label, category, sort_order
+FROM roles
+`
+
+func (q *Queries) GetRoles(ctx context.Context) ([]Role, error) {
+	rows, err := q.db.Query(ctx, getRoles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Role{}
+	for rows.Next() {
+		var i Role
+		if err := rows.Scan(
+			&i.Slug,
+			&i.Label,
+			&i.Category,
+			&i.SortOrder,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getSubmission = `-- name: GetSubmission :one
 SELECT id, url, status, error, name, role_slug, company, created_at, updated_at
 FROM submissions
