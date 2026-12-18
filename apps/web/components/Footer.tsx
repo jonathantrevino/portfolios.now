@@ -58,7 +58,7 @@ const footerLinks: FooterGroup[] = [
 
 export function Footer() {
   return (
-    <footer className="mx-auto max-w-213.5 space-y-14 px-8 pt-12 pb-10 relative isolate">
+    <footer className="space-y-14 px-8 pt-12 pb-10 relative isolate">
       {/* Newsletter */}
       <section
         aria-labelledby="newsletter-heading"
@@ -97,28 +97,28 @@ export function Footer() {
       </section>
 
       {/* Link groups */}
-      <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
-        {footerLinks.map((group) => (
-          <nav
-            key={group.title}
-            aria-label={group.title}
-            className="flex flex-col gap-2.5"
-          >
-            <h3 className="mb-1 font-sans text-sm font-semibold text-ink">
-              {group.title}
-            </h3>
-            {group.links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="font-inter text-sm text-subtle transition-colors hover:text-ink"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        ))}
-      </div>
+      {/* <div className="grid grid-cols-2 gap-8 md:grid-cols-4"> */}
+      {/*   {footerLinks.map((group) => ( */}
+      {/*     <nav */}
+      {/*       key={group.title} */}
+      {/*       aria-label={group.title} */}
+      {/*       className="flex flex-col gap-2.5" */}
+      {/*     > */}
+      {/*       <h3 className="mb-1 font-sans text-sm font-semibold text-ink"> */}
+      {/*         {group.title} */}
+      {/*       </h3> */}
+      {/*       {group.links.map((link) => ( */}
+      {/*         <Link */}
+      {/*           key={link.href} */}
+      {/*           href={link.href} */}
+      {/*           className="font-inter text-sm text-subtle transition-colors hover:text-ink" */}
+      {/*         > */}
+      {/*           {link.label} */}
+      {/*         </Link> */}
+      {/*       ))} */}
+      {/*     </nav> */}
+      {/*   ))} */}
+      {/* </div> */}
 
       {/* Legal */}
       <div className="flex flex-wrap items-center justify-between gap-3 font-inter text-[13px] text-subtle">

@@ -33,9 +33,9 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${bricolage.variable} ${plexMono.variable} ${garamond.variable} mx-auto`}
     >
-      <body className="flex">
+      <body className="px-8">
         <Navigation />
-        {children}
+        <div className="mx-auto">{children}</div>
       </body>
     </html>
   );
